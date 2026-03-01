@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Matchy Friends</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#20114a;
+      --card:#ffffff14;
+      --card2:#ffffff1f;
+      --line:#ffffff24;
+      --text:#eef2ff;
+      --muted:#c9d6ff;
+      --accent:#6be5ff;
+      --accent2:#a88bff;
+      --good:#7CFFB2;
+      --bad:#ff7c9f;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    html, body { margin:0; padding:0; height:100%; background: radial-gradient(1200px 700px at 50% 0%, var(--bg2), var(--bg1)); color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    * { box-sizing: border-box; }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 24px; }
+
+    header{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      margin-bottom: 12px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: var(--radius);
+      padding: 12px 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .title{
+      display:flex; align-items:center; gap:10px; min-width: 220px;
+    }
+    .logo{
+      width:44px; height:44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      display:grid; place-items:center;
+      box-shadow: 0 10px 30px rgba(107,229,255,.18);
+      color:#081027;
+      font-weight: 1000;
+      font-size: 20px;
+    }
+    h1{ margin:0; font-size: 20px; line-height:1.05; }
+    .subtitle{ margin:2px 0 0; font-size: 12px; color: var(--muted); font-weight: 700; opacity:.95; }
+
+    .controls{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end;
+    }
+
+    .pill{
+      display:flex; gap:8px; align-items:center;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 999px;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+      user-select:none;
+    }
+
+    select, button{
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 12px;
+      font-weight: 900;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0,0,0,.16);
+    }
+    select{ padding-right: 32px; }
+    button.primary{
+      border:0;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      color:#081027;
+      box-shadow: 0 12px 28px rgba(107,229,255,.22);
+    }
+    button:active{ transform: translateY(1px); }
+
+    .boardWrap{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      position: relative;
+      overflow:hidden;
+    }
+
+    .board{
+      display:grid;
+      gap: 12px;
+      justify-content:center;
+      align-items:stretch;
+    }
+
+    /* big chunky toddler cards */
+    .card{
+      position: relative;
+      border-radius: 18px;
+      background: rgba(255,255,255,.08);
+      border: 2px solid rgba(255,255,255,.14);
+      box-shadow: 0 10px 26px rgba(0,0,0,.22);
+      display:grid;
+      place-items:center;
+      min-height: 90px;
+      user-select:none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      overflow:hidden;
+      transform-style: preserve-3d;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .card:focus-visible { outline: 3px solid rgba(107,229,255,.6); outline-offset: 3px; }
+
+    .cardInner{
+      position:absolute; inset:0;
+      display:grid;
+      place-items:center;
+      transform-style: preserve-3d;
+      transition: transform .26s ease;
+    }
+
+    .cardFace{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      backface-visibility:hidden;
+    }
+
+    .front{
+      transform: rotateY(180deg);
+      background: rgba(255,255,255,.10);
+    }
+
+    .back{
+      background: radial-gradient(400px 160px at 50% 25%, rgba(168,139,255,.25), rgba(107,229,255,.10));
+    }
+
+    .backMark{
+      font-size: 34px;
+      filter: drop-shadow(0 6px 16px rgba(0,0,0,.35));
+    }
+
+    .emoji{
+      font-size: 46px;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.35));
+    }
+
+    .label{
+      position:absolute;
+      bottom: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      color: rgba(238,242,255,.9);
+      text-shadow: 0 2px 10px rgba(0,0,0,.45);
+      letter-spacing: .2px;
+      opacity: .95;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .card.flipped .cardInner{ transform: rotateY(180deg); }
+
+    .card.matched{
+      border-color: rgba(124,255,178,.65);
+      background: rgba(124,255,178,.09);
+      transform: translateY(-1px);
+    }
+
+    .card.wrong{
+      border-color: rgba(255,124,159,.65);
+      background: rgba(255,124,159,.09);
+    }
+
+    .footer{
+      margin-top: 12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      justify-content:space-between;
+      align-items:center;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+      opacity: .95;
+    }
+
+    .bubble{
+      display:inline-flex; gap:8px; align-items:center;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      padding:8px 10px;
+      border-radius: 999px;
+    }
+
+    /* overlay message */
+    .toast{
+      position:absolute;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.18);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 1000;
+      color: var(--text);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      backdrop-filter: blur(10px);
+      text-shadow: 0 2px 10px rgba(0,0,0,.45);
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* confetti canvas */
+    #confetti{
+      position:absolute; inset:0;
+      pointer-events:none;
+    }
+
+    /* responsive card sizing */
+    @media (max-width: 520px){
+      h1{ font-size: 18px; }
+      .emoji{ font-size: 42px; }
+      .backMark{ font-size: 32px; }
+      .card{ min-height: 84px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div class="logo">MF</div>
+        <div>
+          <h1>Matchy Friends</h1>
+          <div class="subtitle">A cozy matching game for little kids + grownups</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="pill" id="statusPill">Moves: <span id="moves">0</span> • Matches: <span id="matches">0</span>/<span id="totalPairs">6</span></div>
+        <select id="theme">
+          <option value="animals">🐶 Animals</option>
+          <option value="shapes">⭐ Shapes</option>
+          <option value="food">🍓 Food</option>
+          <option value="faces">😀 Faces</option>
+        </select>
+        <select id="pairs">
+          <option value="6">6 pairs (easy)</option>
+          <option value="8">8 pairs</option>
+          <option value="12">12 pairs</option>
+        </select>
+        <button class="primary" id="newGame">New Game</button>
+        <button id="soundBtn" aria-pressed="true">🔊 Sound</button>
+      </div>
+    </header>
+
+    <div class="boardWrap">
+      <canvas id="confetti"></canvas>
+      <div class="toast" id="toast">You found a match! 🌟</div>
+      <div class="board" id="board" aria-label="Matching game board"></div>
+      <div class="footer">
+        <div class="bubble">Tip: Take turns picking two cards. Celebrate big! 🎉</div>
+        <div class="bubble" id="timerBubble">Time: <span id="time">0:00</span></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------- Themes ----------
+  const THEMES = {
+    animals: [
+      {e:"🐶", n:"Dog"}, {e:"🐱", n:"Cat"}, {e:"🐰", n:"Bunny"}, {e:"🐻", n:"Bear"},
+      {e:"🦊", n:"Fox"}, {e:"🐼", n:"Panda"}, {e:"🐸", n:"Frog"}, {e:"🦁", n:"Lion"},
+      {e:"🐮", n:"Cow"}, {e:"🐵", n:"Monkey"}, {e:"🐧", n:"Penguin"}, {e:"🦄", n:"Unicorn"}
+    ],
+    shapes: [
+      {e:"⭐", n:"Star"}, {e:"❤️", n:"Heart"}, {e:"🔷", n:"Diamond"}, {e:"🔶", n:"Orange"},
+      {e:"🔵", n:"Blue"}, {e:"🟣", n:"Purple"}, {e:"🟢", n:"Green"}, {e:"🟡", n:"Yellow"},
+      {e:"⬛", n:"Square"}, {e:"⬜", n:"White"}, {e:"🔺", n:"Triangle"}, {e:"🟧", n:"Block"}
+    ],
+    food: [
+      {e:"🍓", n:"Strawberry"}, {e:"🍌", n:"Banana"}, {e:"🍎", n:"Apple"}, {e:"🍪", n:"Cookie"},
+      {e:"🍉", n:"Watermelon"}, {e:"🧁", n:"Cupcake"}, {e:"🍕", n:"Pizza"}, {e:"🍟", n:"Fries"},
+      {e:"🍇", n:"Grapes"}, {e:"🍒", n:"Cherries"}, {e:"🥨", n:"Pretzel"}, {e:"🍩", n:"Donut"}
+    ],
+    faces: [
+      {e:"😀", n:"Happy"}, {e:"😎", n:"Cool"}, {e:"🥳", n:"Party"}, {e:"🤩", n:"Wow"},
+      {e:"😂", n:"Giggle"}, {e:"😴", n:"Sleepy"}, {e:"😇", n:"Angel"}, {e:"🤖", n:"Robot"},
+      {e:"👻", n:"Ghost"}, {e:"🦖", n:"Dino"}, {e:"😺", n:"Kitty"}, {e:"🐵", n:"Monkey"}
+    ]
+  };
+
+  // ---------- DOM ----------
+  const boardEl = document.getElementById('board');
+  const themeSel = document.getElementById('theme');
+  const pairsSel = document.getElementById('pairs');
+  const newGameBtn = document.getElementById('newGame');
+  const movesEl = document.getElementById('moves');
+  const matchesEl = document.getElementById('matches');
+  const totalPairsEl = document.getElementById('totalPairs');
+  const toastEl = document.getElementById('toast');
+  const timeEl = document.getElementById('time');
+  const soundBtn = document.getElementById('soundBtn');
+
+  // confetti
+  const confettiCanvas = document.getElementById('confetti');
+  const conf = confettiCanvas.getContext('2d');
+
+  // ---------- State ----------
+  let deck = [];
+  let first = null;
+  let second = null;
+  let lock = false;
+  let moves = 0;
+  let matches = 0;
+  let totalPairs = 6;
+
+  let soundOn = true;
+
+  // timer
+  let startTime = null;
+  let timerId = null;
+
+  // ---------- Helpers ----------
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const shuffle = (arr) => {
+    for (let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  };
+
+  function fmtTime(ms){
+    const s = Math.floor(ms/1000);
+    const m = Math.floor(s/60);
+    const ss = String(s%60).padStart(2,'0');
+    return `${m}:${ss}`;
+  }
+
+  function startTimer(){
+    startTime = performance.now();
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(() => {
+      if (!startTime) return;
+      timeEl.textContent = fmtTime(performance.now() - startTime);
+    }, 250);
+  }
+
+  function stopTimer(){
+    if (timerId) clearInterval(timerId);
+    timerId = null;
+    startTime = null;
+  }
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 900);
+  }
+
+  // ---------- Sound (no external files) ----------
+  let audioCtx = null;
+
+  function beep(type="match"){
+    if (!soundOn) return;
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audioCtx.currentTime;
+
+      const o1 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      o1.connect(g1);
+      g1.connect(audioCtx.destination);
+
+      const o2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      o2.connect(g2);
+      g2.connect(audioCtx.destination);
+
+      const set = (osc, gain, freq, dur, peak) => {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      };
+
+      if (type === "flip"){
+        set(o1, g1, 420, 0.08, 0.08);
+      } else if (type === "wrong"){
+        set(o1, g1, 220, 0.14, 0.10);
+        set(o2, g2, 170, 0.16, 0.08);
+      } else if (type === "win"){
+        set(o1, g1, 660, 0.12, 0.12);
+        // little sparkle
+        set(o2, g2, 880, 0.14, 0.09);
+      } else { // match
+        set(o1, g1, 520, 0.10, 0.11);
+        set(o2, g2, 780, 0.12, 0.08);
+      }
+    } catch(e){
+      // silently ignore audio failures
+    }
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "🔊 Sound" : "🔈 Sound";
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) beep("flip");
+  });
+
+  // ---------- Confetti ----------
+  let confetti = [];
+  let confettiOn = false;
+
+  function resizeConfetti(){
+    const rect = confettiCanvas.parentElement.getBoundingClientRect();
+    confettiCanvas.width = Math.floor(rect.width);
+    confettiCanvas.height = Math.floor(rect.height);
+  }
+  window.addEventListener('resize', resizeConfetti);
+
+  function burstConfetti(){
+    resizeConfetti();
+    confetti = [];
+    const w = confettiCanvas.width;
+    const h = confettiCanvas.height;
+
+    for (let i=0;i<120;i++){
+      confetti.push({
+        x: w/2 + (Math.random()-0.5)*40,
+        y: 40 + Math.random()*20,
+        vx: (Math.random()-0.5)*520,
+        vy: 140 + Math.random()*520,
+        r: 3 + Math.random()*5,
+        a: Math.random()*Math.PI*2,
+        va: (Math.random()-0.5)*8,
+        life: 0,
+        max: 1.2 + Math.random()*0.8
+      });
+    }
+    confettiOn = true;
+  }
+
+  function drawConfetti(dt){
+    if (!confettiOn) return;
+    const w = confettiCanvas.width;
+    const h = confettiCanvas.height;
+    conf.clearRect(0,0,w,h);
+
+    let alive = 0;
+    for (const p of confetti){
+      p.life += dt;
+      if (p.life > p.max) continue;
+      alive++;
+
+      // physics
+      p.x += p.vx*dt;
+      p.y += p.vy*dt;
+      p.vy += 900*dt; // gravity
+      p.a += p.va*dt;
+
+      // draw
+      conf.save();
+      conf.globalAlpha = clamp(1 - (p.life/p.max), 0, 1);
+      conf.translate(p.x, p.y);
+      conf.rotate(p.a);
+      conf.fillRect(-p.r, -p.r, p.r*2, p.r*2);
+      conf.restore();
+    }
+
+    if (alive === 0){
+      confettiOn = false;
+      conf.clearRect(0,0,w,h);
+    }
+  }
+
+  // confetti loop (no subplots, no special colors — but canvas fillRect uses default; we can vary alpha only)
+  // We'll vary "fillStyle" using HSL-like strings for fun, but not necessary.
+  let last = performance.now();
+  function confettiLoop(now){
+    const dt = Math.min(0.033, (now-last)/1000);
+    last = now;
+
+    if (confettiOn){
+      // quick color cycling
+      const w = confettiCanvas.width;
+      const h = confettiCanvas.height;
+      conf.clearRect(0,0,w,h);
+      let alive = 0;
+      let idx = 0;
+
+      for (const p of confetti){
+        p.life += dt;
+        if (p.life > p.max) { idx++; continue; }
+        alive++;
+
+        p.x += p.vx*dt;
+        p.y += p.vy*dt;
+        p.vy += 900*dt;
+        p.a += p.va*dt;
+
+        conf.save();
+        conf.globalAlpha = clamp(1 - (p.life/p.max), 0, 1);
+        conf.translate(p.x, p.y);
+        conf.rotate(p.a);
+        conf.fillStyle = `hsl(${(idx*17 + now*0.08)%360} 90% 65%)`;
+        conf.fillRect(-p.r, -p.r, p.r*2, p.r*2);
+        conf.restore();
+        idx++;
+      }
+
+      if (alive === 0){
+        confettiOn = false;
+        conf.clearRect(0,0,w,h);
+      }
+    }
+
+    requestAnimationFrame(confettiLoop);
+  }
+  requestAnimationFrame(confettiLoop);
+
+  // ---------- Game ----------
+  function gridForPairs(pairs){
+    // toddler-friendly: fewer columns on small counts, more on big counts
+    // 6 pairs = 12 cards; 8 pairs = 16 cards; 12 pairs = 24 cards
+    if (pairs <= 6) return { cols: 4 };
+    if (pairs <= 8) return { cols: 4 };
+    return { cols: 6 };
+  }
+
+  function buildDeck(themeKey, pairs){
+    const pool = THEMES[themeKey].slice();
+    shuffle(pool);
+    const chosen = pool.slice(0, pairs);
+
+    const cards = [];
+    let id = 0;
+    for (const item of chosen){
+      cards.push({ id: id++, key: item.e, name: item.n });
+      cards.push({ id: id++, key: item.e, name: item.n });
+    }
+    return shuffle(cards);
+  }
+
+  function renderBoard(){
+    boardEl.innerHTML = '';
+
+    const { cols } = gridForPairs(totalPairs);
+    boardEl.style.gridTemplateColumns = `repeat(${cols}, minmax(72px, 1fr))`;
+
+    for (const c of deck){
+      const btn = document.createElement('button');
+      btn.className = 'card';
+      btn.type = 'button';
+      btn.dataset.id = String(c.id);
+      btn.dataset.key = c.key;
+      btn.dataset.name = c.name;
+      btn.setAttribute('aria-label', 'Card');
+      btn.innerHTML = `
+        <div class="cardInner">
+          <div class="cardFace back">
+            <div class="backMark">✨</div>
+            <div class="label">Tap!</div>
+          </div>
+          <div class="cardFace front">
+            <div class="emoji">${c.key}</div>
+            <div class="label">${c.name}</div>
+          </div>
+        </div>
+      `;
+      btn.addEventListener('click', () => onPick(btn));
+      boardEl.appendChild(btn);
+    }
+  }
+
+  function setStats(){
+    movesEl.textContent = String(moves);
+    matchesEl.textContent = String(matches);
+    totalPairsEl.textContent = String(totalPairs);
+  }
+
+  function flipCard(el, on){
+    if (on) el.classList.add('flipped');
+    else el.classList.remove('flipped');
+  }
+
+  function onPick(el){
+    if (lock) return;
+    if (el.classList.contains('matched')) return;
+    if (el === first) return;
+
+    // start timer on first interaction
+    if (!startTime) startTimer();
+
+    beep("flip");
+    flipCard(el, true);
+
+    if (!first){
+      first = el;
+      return;
+    }
+
+    // second pick
+    second = el;
+    moves++;
+    setStats();
+
+    const k1 = first.dataset.key;
+    const k2 = second.dataset.key;
+
+    if (k1 === k2){
+      // match!
+      matches++;
+      setStats();
+
+      first.classList.add('matched');
+      second.classList.add('matched');
+
+      showToast("You found a match! 🌟");
+      beep("match");
+      burstConfetti();
+
+      first = null;
+      second = null;
+
+      // win?
+      if (matches >= totalPairs){
+        stopTimer();
+        setTimeout(() => {
+          beep("win");
+          showToast("ALL MATCHES! You did it!! 🎉");
+          burstConfetti();
+          burstConfetti();
+        }, 250);
+      }
+      return;
+    }
+
+    // wrong
+    lock = true;
+    first.classList.add('wrong');
+    second.classList.add('wrong');
+    showToast("Oops! Try again 🙂");
+    beep("wrong");
+
+    setTimeout(() => {
+      first.classList.remove('wrong');
+      second.classList.remove('wrong');
+      flipCard(first, false);
+      flipCard(second, false);
+      first = null;
+      second = null;
+      lock = false;
+    }, 780);
+  }
+
+  function newGame(){
+    lock = false;
+    first = null;
+    second = null;
+    moves = 0;
+    matches = 0;
+    setStats();
+    stopTimer();
+    timeEl.textContent = "0:00";
+
+    totalPairs = Number(pairsSel.value);
+    totalPairsEl.textContent = String(totalPairs);
+
+    deck = buildDeck(themeSel.value, totalPairs);
+    renderBoard();
+
+    // resize confetti canvas to the container
+    resizeConfetti();
+
+    showToast("Find matching friends! 👀✨");
+  }
+
+  newGameBtn.addEventListener('click', newGame);
+  themeSel.addEventListener('change', newGame);
+  pairsSel.addEventListener('change', newGame);
+
+  // init
+  newGame();
+})();
+</script>
+</body>
+</html>
